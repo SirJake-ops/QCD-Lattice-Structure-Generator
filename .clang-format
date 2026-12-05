@@ -1,0 +1,14 @@
+# Read by clangd (Neovim), CLion and Visual Studio.
+# Tuned to match the existing code (CLion's default C++ style).
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+BreakTemplateDeclarations: Yes
+SpaceBeforeRangeBasedForLoopColon: false
+# Opening braces stay on the same line: `void f() {`
+BreakBeforeBraces: Attach
+NamespaceIndentation: All
+AccessModifierOffset: -4
+SpaceAfterTemplateKeyword: false
+BreakBeforeBinaryOperators: NonAssignment
+PointerAlignment: Right
