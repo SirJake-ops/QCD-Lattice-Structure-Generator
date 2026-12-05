@@ -10,11 +10,13 @@ from pydantic import ValidationError
 
 from analysis.artifacts import verify
 from analysis.contracts import SimulationRequest
-from analysis.jobs import JobManager, ROOT
+from analysis.jobs import DEFAULT_SIMULATOR, JobManager, ROOT
 from analysis.learning import build_dataset
 from analysis.service import create_app
 
-SIMULATOR = ROOT / "build/local-release/qcd_simulate"
+SIMULATOR = DEFAULT_SIMULATOR
+# A simulator that always fails. Windows has no /bin/false; a non-executable file fails to start instead.
+FAILING_SIMULATOR = Path('/bin/false') if Path('/bin/false').is_file() else Path(__file__)
 
 
 def finish(client, job_id, timeout=30):
@@ -92,14 +94,14 @@ def test_running_and_queued_cancellation_preserve_incomplete_outputs(tmp_path):
 
 
 def test_failure_recovery_and_worker_lock(tmp_path):
-    manager=JobManager(tmp_path,Path('/bin/false'))
+    manager=JobManager(tmp_path,FAILING_SIMULATOR)
     job=manager.submit(SimulationRequest())
     manager._update(job.id,state='running')
     manager.start()
     try:
         recovered=manager.get(job.id)
         assert recovered.state=='failed' and 'interrupted' in recovered.error
-        other=JobManager(tmp_path,Path('/bin/false'))
+        other=JobManager(tmp_path,FAILING_SIMULATOR)
         with pytest.raises(RuntimeError,match='Another worker'): other.start()
         new=manager.submit(SimulationRequest())
         end=time.monotonic()+5

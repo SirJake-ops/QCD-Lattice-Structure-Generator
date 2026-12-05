@@ -10,6 +10,9 @@
 #ifndef QCD_REVISION
 #define QCD_REVISION "unknown"
 #endif
+#ifndef QCD_COMPILER
+#define QCD_COMPILER "unknown"
+#endif
 
 namespace {
     template<class T>
@@ -34,7 +37,7 @@ namespace {
             definitions.emplace_back(loop.spatial_extent, loop.temporal_extent);
         std::cout << std::setprecision(17);
         std::cout << "{\"type\":\"header\",\"schema_version\":1,\"revision\":\"" QCD_REVISION
-                "\",\"compiler\":\"" __VERSION__
+                "\",\"compiler\":\"" QCD_COMPILER
                 "\",\"rng\":\"mt19937_64/splitmix64\",\"precision\":\"double\",\"loops\":[";
         for (std::size_t i = 0; i < loops.size(); ++i) {
             if (i)

@@ -15,20 +15,19 @@ can legitimately yield unavailable or unvalidated potentials.
 
 ## Run locally
 
-Requires CMake >=3.25, a C++23 compiler, Ninja, Python >=3.11 with venv, and Node
+Requires CMake >=3.25, Ninja, a C++23 compiler (MSVC from Visual Studio on Windows, GCC on Linux/macOS), Python >=3.11 with venv, and Node
 >=20.19 with npm. First setup downloads the C++ and application dependencies.
 
+One script builds the simulator, installs the Python service into `.venv`, builds
+the frontend and starts the server. It works on Linux, macOS and Windows:
+
 ```sh
-cmake -S . -B build/local-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DQCD_ENABLE_CUDA=OFF
-cmake --build build/local-release --parallel 4
-python3 -m venv .venv
-.venv/bin/pip install -e '.[test]'
-cd frontend
-npm ci
-npm run build
-cd ..
-.venv/bin/python -m analysis.cli serve
+python3 scripts/run_local.py        # Linux / macOS
+python scripts/run_local.py         # Windows
 ```
+
+Later runs can skip setup with `--serve-only`; `--no-serve` sets up without starting
+the server. Other arguments go to the server, for example `--port 8080`.
 
 Open **http://127.0.0.1:8000**. Interactive API contracts are at `/docs`. The service
 binds to loopback and uses one worker. Do not run multiple server processes against
@@ -47,17 +46,20 @@ proxies `/api` to port 8000. The built application has no external runtime asset
 
 ## Simulation and learning
 
+Activate the virtual environment first: `source .venv/bin/activate` on Linux/macOS,
+`.venv\Scripts\Activate.ps1` in Windows PowerShell.
+
 ```sh
-.venv/bin/python -m analysis.cli pilot --group u1
-.venv/bin/python -m analysis.cli --data results/su3-pilot pilot --group su3
-.venv/bin/python -m analysis.cli run configs/browser-example.json
-.venv/bin/python -m analysis.cli --data results/corpus corpus configs/corpus-u1.json
-.venv/bin/python -m analysis.cli --data results/corpus corpus configs/corpus-followup.json
-.venv/bin/python -m analysis.cli --data results/corpus dataset --group u1
-.venv/bin/python -m analysis.cli --data results/corpus train results/corpus/datasets/DATASET_ID
-.venv/bin/python -m analysis.cli verify results/corpus/runs/RUN_ID
-.venv/bin/python -m analysis.cli reanalyze results/corpus/runs/RUN_ID --fit-min 8 --fit-max 10
-.venv/bin/python -m analysis.cli compare-fields RUN_AT_T7 RUN_AT_T9 RUN_AT_T11
+python -m analysis.cli pilot --group u1
+python -m analysis.cli --data results/su3-pilot pilot --group su3
+python -m analysis.cli run configs/browser-example.json
+python -m analysis.cli --data results/corpus corpus configs/corpus-u1.json
+python -m analysis.cli --data results/corpus corpus configs/corpus-followup.json
+python -m analysis.cli --data results/corpus dataset --group u1
+python -m analysis.cli --data results/corpus train results/corpus/datasets/DATASET_ID
+python -m analysis.cli verify results/corpus/runs/RUN_ID
+python -m analysis.cli reanalyze results/corpus/runs/RUN_ID --fit-min 8 --fit-max 10
+python -m analysis.cli compare-fields RUN_AT_T7 RUN_AT_T9 RUN_AT_T11
 ```
 
 Corpus generation is explicit and bounded, with four independent chains per point.

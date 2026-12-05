@@ -1,8 +1,8 @@
 """SQLite catalogue with a single process-owning worker and cancellable subprocesses."""
 from __future__ import annotations
 
-import fcntl
 import json
+import os
 import sqlite3
 import shutil
 import subprocess
@@ -19,6 +19,28 @@ from .artifacts import pack_stream, provenance, seal, write_json
 from .contracts import Job, SimulationRequest
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_SIMULATOR = ROOT / "build" / "local-release" / ("qcd_simulate.exe" if os.name == "nt" else "qcd_simulate")
+
+if os.name == "nt":
+    import msvcrt
+
+    def _try_lock(handle) -> bool:
+        """Take an exclusive, non-blocking lock on the first byte of the file."""
+        handle.seek(0)
+        try:
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            return True
+        except OSError:
+            return False
+else:
+    import fcntl
+
+    def _try_lock(handle) -> bool:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            return False
 
 
 def now():
@@ -57,9 +79,7 @@ class JobManager:
 
     def start(self):
         self.worker_lock = (self.data / "worker.lock").open("a+")
-        try:
-            fcntl.flock(self.worker_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+        if not _try_lock(self.worker_lock):
             self.worker_lock.close()
             raise RuntimeError("Another worker owns this catalogue; use one uvicorn process")
         # A previous process may have died while owning a child. Its session cannot

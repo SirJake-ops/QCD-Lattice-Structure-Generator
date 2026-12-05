@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .artifacts import checksum, verify, write_json
 from .contracts import AnalysisSettings, SimulationRequest
-from .jobs import JobManager, ROOT
+from .jobs import DEFAULT_SIMULATOR, JobManager, ROOT
 
 
 def wait(manager, job):
@@ -23,7 +23,7 @@ def wait(manager, job):
 def main():
     parser = argparse.ArgumentParser(description="Local pure-gauge lattice explorer")
     parser.add_argument("--data", type=Path, default=ROOT / "results")
-    parser.add_argument("--simulator", type=Path, default=ROOT / "build/local-release/qcd_simulate")
+    parser.add_argument("--simulator", type=Path, default=DEFAULT_SIMULATOR)
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve"); serve.add_argument("--port", type=int, default=8000)
     run = sub.add_parser("run"); run.add_argument("request", type=Path)

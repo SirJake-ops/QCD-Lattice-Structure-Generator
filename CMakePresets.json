@@ -40,6 +40,11 @@
       "inherits": "cpu-debug",
       "cacheVariables": {
         "QCD_ENABLE_SANITIZERS": "ON"
+      },
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
       }
     },
     {

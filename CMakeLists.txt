@@ -1,5 +1,25 @@
 cmake_minimum_required(VERSION 3.25)
+
+# Default compiler per OS: MSVC on Windows, GCC everywhere else. This must come before
+# project(). An explicit choice (-DCMAKE_CXX_COMPILER=..., the CXX environment variable,
+# or an IDE toolchain) always wins, and an existing build directory keeps its compiler.
+if (NOT DEFINED CMAKE_CXX_COMPILER AND NOT DEFINED ENV{CXX})
+    if (CMAKE_HOST_WIN32)
+        set(CMAKE_CXX_COMPILER cl)
+    else ()
+        set(CMAKE_CXX_COMPILER g++)
+    endif ()
+endif ()
+
 project(qcd_prediction LANGUAGES CXX)
+
+# Supported: MSVC on Windows and GCC on any OS (including MinGW-w64 GCC on Windows).
+if (NOT (MSVC OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
+    message(FATAL_ERROR
+            "Unsupported compiler ${CMAKE_CXX_COMPILER_ID} (${CMAKE_CXX_COMPILER}). Use MSVC on "
+            "Windows or GCC; on macOS install GCC (brew install gcc) and pass "
+            "-DCMAKE_CXX_COMPILER=g++-<version>, in a fresh build directory.")
+endif ()
 
 option(QCD_ENABLE_CUDA "Build the CUDA backend scaffolding" OFF)
 if (QCD_ENABLE_CUDA)
@@ -34,7 +54,10 @@ if (QCD_ENABLE_WARNINGS)
             -Wpedantic
             -Wconversion
             -Wsign-conversion
-            -Wshadow>)
+            -Wshadow>
+            $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:
+            /W4
+            /permissive->)
 endif ()
 
 if (QCD_ENABLE_SANITIZERS)
@@ -96,7 +119,7 @@ add_library(lattice
         include/qcd/observables.h
         include/qcd/config.h
         src/config/config.cpp
-)
+ "include/qcd/cuda/simulation.h")
 add_library(qcd::core ALIAS lattice)
 
 target_include_directories(lattice PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -128,7 +151,7 @@ endif ()
 add_executable(qcd_prediction
         apps/main.cpp
         apps/simulate.cpp
-        apps/inspect.cpp)
+        apps/inspect.cpp "include/qcd/cuda/simulation.h")
 
 target_link_libraries(qcd_prediction PRIVATE qcd_project_options)
 if (QCD_ENABLE_CUDA)
@@ -142,9 +165,9 @@ target_compile_definitions(qcd_prediction PRIVATE
 execute_process(COMMAND git rev-parse --short=12 HEAD
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         OUTPUT_VARIABLE QCD_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-add_executable(qcd_simulate apps/simulator.cpp)
+add_executable(qcd_simulate apps/simulator.cpp "include/qcd/cuda/simulation.h")
 target_link_libraries(qcd_simulate PRIVATE qcd::core qcd_project_options)
-target_compile_definitions(qcd_simulate PRIVATE QCD_REVISION="${QCD_REVISION}")
+target_compile_definitions(qcd_simulate PRIVATE QCD_REVISION="${QCD_REVISION}" QCD_COMPILER="${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 
 set(QCD_CONFIG_FILES
         default.toml
@@ -166,12 +189,14 @@ if (BUILD_TESTING)
             GIT_SHALLOW TRUE)
 
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+    # MSVC: link googletest against the same (DLL) C runtime as the rest of the project.
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
 
     include(GoogleTest)
 
     function(qcd_add_unit_test target source)
-        add_executable(${target} ${source})
+        add_executable(${target} ${source} "include/qcd/cuda/simulation.h")
         target_link_libraries(${target} PRIVATE
                 qcd::core
                 qcd_project_options

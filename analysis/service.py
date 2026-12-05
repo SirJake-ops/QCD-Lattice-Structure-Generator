@@ -14,12 +14,12 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from .artifacts import verify
 from .contracts import (AnalyzedPotentials, FieldMap, Job, MeasurementHistory,
                         Prediction, PredictionRequest, SimulationRequest)
-from .jobs import JobManager, ROOT
+from .jobs import DEFAULT_SIMULATOR, JobManager, ROOT
 
 
 def create_app(data: Path | None = None, simulator: Path | None = None):
     data = data or Path(os.environ.get("QCD_DATA", ROOT / "results"))
-    simulator = simulator or Path(os.environ.get("QCD_SIMULATOR", ROOT / "build/local-release/qcd_simulate"))
+    simulator = simulator or Path(os.environ.get("QCD_SIMULATOR", DEFAULT_SIMULATOR))
     manager = JobManager(data, simulator)
 
     @asynccontextmanager

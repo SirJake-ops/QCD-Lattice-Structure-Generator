@@ -10,9 +10,12 @@ from analysis.contracts import PredictionRequest, SimulationRequest
 from analysis.jobs import JobManager
 from analysis.learning import build_dataset, predict_model, train_model
 
+# The simulator is never run here, so it only has to exist; /bin/true is absent on Windows.
+FAKE_SIMULATOR = Path('/bin/true') if Path('/bin/true').is_file() else Path(__file__)
+
 
 def synthetic_test_catalogue(path: Path):
-    manager = JobManager(path, Path('/bin/true'))
+    manager = JobManager(path, FAKE_SIMULATOR)
     for i, beta in enumerate([1., 1.1, 1.2, 1.3, 1.4, 1.5]):
         request = SimulationRequest(beta=beta, extents=(8,8,8,12), max_r=4, max_t=6, seed=91+i)
         job=manager.submit(request)
